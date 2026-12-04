@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今天，偷偷為你準備了一份禮物 🌙</title>
+  <style>
+    /* =========================================================================
+       1. 基礎重置與深藍紫夜空色系變數
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-top: #121636;
+      --bg-mid: #262554;
+      --bg-bottom: #483d73;
+      --gold-light: #fff3d1;
+      --gold-main: #ffd98e;
+      --gold-warm: #f6c465;
+      --gold-deep: #e09f3e;
+      --text-main: #f8fafc;
+      --text-muted: #d6daef;
+      --glass-bg: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 217, 142, 0.34);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: linear-gradient(135deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.75;
+    }
+
+    /* 全螢幕星空與流星畫布（不遮擋點擊） */
+    #starfield-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 全螢幕慶祝星塵彩帶畫布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* 主內容容器 */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* =========================================================================
+       2. 頂部膠囊進度指示器與固定音效切換按鈕
+       ========================================================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 217, 142, 0.16);
+      font-size: 13px;
+      color: rgba(255, 217, 142, 0.92);
+    }
+
+    .step-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 217, 142, 0.24);
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 217, 142, 0.3);
+      cursor: pointer;
+      transition: width 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .step-dot.active {
+      width: 24px;
+      background: var(--gold-main);
+      box-shadow: 0 0 10px rgba(255, 217, 142, 0.85);
+    }
+
+    .step-label {
+      font-size: 12px;
+      color: var(--gold-light);
+      opacity: 0.9;
+      margin-left: 4px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .sound-toggle {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 217, 142, 0.36);
+      color: var(--gold-light);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    .sound-toggle:hover {
+      background: rgba(255, 217, 142, 0.22);
+      border-color: rgba(255, 217, 142, 0.68);
+    }
+
+    .sound-toggle.muted {
+      opacity: 0.65;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       3. 四幕場景（.page 淡入動畫）與毛玻璃通用樣式
+       ========================================================================= */
+    .page {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      margin: auto 0;
+      padding: 24px 0;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .page.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      box-shadow: 0 20px 46px -14px rgba(8, 10, 28, 0.68),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--gold-main) 0%, var(--gold-warm) 100%);
+      color: #1f1936;
+      font-weight: 600;
+      font-size: 16px;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(255, 217, 142, 0.36);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      position: relative;
+      z-index: 20;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 36px rgba(255, 217, 142, 0.62);
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold-main) 100%);
+    }
+
+    .btn-gold:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--gold-main);
+      font-size: 14.5px;
+      padding: 12px 24px;
+      border: 1px solid rgba(255, 217, 142, 0.4);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 217, 142, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================================
+       4. 第一幕：首頁歡迎（Welcome）
+       ========================================================================= */
+    .welcome-wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .moon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(255, 217, 142, 0.15);
+      border: 1px solid rgba(255, 217, 142, 0.32);
+      color: var(--gold-main);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      margin-bottom: 22px;
+    }
+
+    .welcome-title {
+      font-size: clamp(25px, 5.2vw, 38px);
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.03em;
+      margin-bottom: 24px;
+      text-shadow: 0 2px 18px rgba(255, 217, 142, 0.32);
+    }
+
+    .welcome-card {
+      padding: 32px 26px;
+      margin-bottom: 32px;
+      font-size: 16px;
+      line-height: 2.05;
+      color: #eef1fc;
+    }
+
+    .gold-divider {
+      width: 48px;
+      height: 1px;
+      background: rgba(255, 217, 142, 0.42);
+      margin: 18px auto;
+    }
+
+    /* =========================================================================
+       5. 第二幕：收集五顆星星小遊戲（Star Collection - 盲盒不劇透）
+       ========================================================================= */
+    .game-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .heading-main {
+      font-size: clamp(24px, 4.5vw, 32px);
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .sub-desc {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 20px;
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .progress-box {
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(255, 217, 142, 0.16);
+      border: 1px solid rgba(255, 217, 142, 0.42);
+      color: var(--gold-main);
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    .progress-bar-track {
+      width: 110px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-main), var(--gold-deep));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .hint-box {
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--gold-light);
+      font-size: 13px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .sky-playground {
+      position: relative;
+      width: 100%;
+      height: 350px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .constellation-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.28;
+    }
+
+    @keyframes floatStar {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+      50% { transform: translate(-50%, -50%) translateY(-9px); }
+    }
+
+    @keyframes haloPulse {
+      0% { transform: scale(0.8); opacity: 0.78; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    .star-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 76px;
+      height: 76px;
+      background: transparent;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: floatStar 3.6s ease-in-out infinite;
+      transition: transform 0.3s ease, opacity 0.45s ease;
+      z-index: 15;
+    }
+
+    .star-item::before {
+      content: "";
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 217, 142, 0.65);
+      animation: haloPulse 2.2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .star-item:hover:not(.collected) {
+      transform: translate(-50%, -50%) scale(1.18);
+    }
+
+    .star-item.collected {
+      pointer-events: none;
+      opacity: 0.25;
+      animation: none;
+      transform: translate(-50%, -50%) scale(0.8);
+    }
+
+    .star-item.collected::before {
+      display: none;
+    }
+
+    .star-glyph {
+      font-size: 35px;
+      line-height: 1;
+      filter: drop-shadow(0 0 15px rgba(255, 217, 142, 0.95));
+    }
+
+    .star-code {
+      font-size: 11px;
+      color: var(--gold-main);
+      margin-top: 4px;
+      letter-spacing: 0.06em;
+    }
+
+    /* 手動解鎖按鈕平滑浮現效果 */
+    .unlock-btn-wrap {
+      min-height: 58px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .btn-unlock-reveal {
+      opacity: 0;
+      transform: translateY(10px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .btn-unlock-reveal.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* =========================================================================
+       6. 第三幕：3D 翻牌祝福卡片（正面隱藏名字盲盒設計，翻開才揭曉）
+       ========================================================================= */
+    .wishes-top {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 28px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 22px;
+      margin-bottom: 32px;
+    }
+
+    .flip-card {
+      perspective: 1000px;
+      height: 345px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      z-index: 15;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.78s cubic-bezier(0.34, 1.36, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 卡片正面（盲盒神祕封套，完全不顯示名字或稱號） */
+    .card-front {
+      background: linear-gradient(145deg, rgba(40, 42, 92, 0.92), rgba(19, 22, 52, 0.96));
+      border: 1px solid rgba(255, 217, 142, 0.38);
+      box-shadow: 0 16px 36px -10px rgba(8, 10, 28, 0.65);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .flip-card:hover:not(.flipped) .card-front {
+      border-color: rgba(255, 217, 142, 0.75);
+      box-shadow: 0 18px 40px -8px rgba(255, 217, 142, 0.25);
+    }
+
+    .front-letter-code {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-main);
+      letter-spacing: 0.16em;
+      padding: 5px 16px;
+      border-radius: 999px;
+      background: rgba(255, 217, 142, 0.14);
+      border: 1px solid rgba(255, 217, 142, 0.32);
+      margin-bottom: 20px;
+    }
+
+    .front-orb {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 243, 209, 0.3), rgba(255, 217, 142, 0.08));
+      border: 1px solid rgba(255, 217, 142, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 29px;
+      margin-bottom: 18px;
+      box-shadow: 0 0 24px rgba(255, 217, 142, 0.25);
+    }
+
+    .front-mystery-title {
+      font-size: 16.5px;
+      font-weight: 500;
+      color: var(--gold-light);
+      letter-spacing: 0.04em;
+      margin-bottom: 20px;
+    }
+
+    .front-cta {
+      font-size: 13px;
+      color: var(--gold-main);
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: rgba(255, 217, 142, 0.15);
+      border: 1px solid rgba(255, 217, 142, 0.38);
+    }
+
+    /* 卡片背面：頂部對齊，確保從第一行開始顯示並揭曉寄件人 */
+    .card-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(155deg, rgba(255, 243, 209, 0.18), rgba(21, 24, 56, 0.98));
+      border: 1px solid rgba(255, 217, 142, 0.6);
+      box-shadow: 0 18px 40px -10px rgba(224, 159, 62, 0.26);
+      text-align: left;
+      justify-content: flex-start;
+    }
+
+    .back-top {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 217, 142, 0.28);
+      margin-bottom: 12px;
+    }
+
+    .back-sender {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold-main);
+    }
+
+    .back-tag {
+      font-size: 11px;
+      color: var(--gold-light);
+      background: rgba(255, 217, 142, 0.18);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .back-message {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      overflow-y: auto;
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: #f8fafc;
+      white-space: pre-line;
+      padding-right: 6px;
+      width: 100%;
+    }
+
+    .back-message::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .back-message::-webkit-scrollbar-thumb {
+      background: rgba(255, 217, 142, 0.45);
+      border-radius: 999px;
+    }
+
+    .back-bottom {
+      flex-shrink: 0;
+      padding-top: 10px;
+      text-align: right;
+      font-size: 11px;
+      color: rgba(255, 217, 142, 0.78);
+    }
+
+    .wishes-footer-cta {
+      text-align: center;
+      min-height: 76px;
+    }
+
+    /* =========================================================================
+       7. 第四幕：雙層草莓奶油生日蛋糕（蠟燭置於後方 z-index:2，草莓置於前方 z-index:10）
+       ========================================================================= */
+    .cake-wrap {
+      max-width: 580px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .cake-pedestal {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 22px 0 26px;
+    }
+
+    .cake-interactive {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 36px 46px 20px;
+      border-radius: 28px;
+      position: relative;
+      transition: transform 0.3s ease;
+      z-index: 20;
+    }
+
+    .cake-interactive:hover {
+      transform: scale(1.04);
+    }
+
+    .candle-glow-halo {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 217, 142, 0.36) 0%, transparent 70%);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .cake-interactive.blown .candle-glow-halo {
+      opacity: 0.05;
+    }
+
+    /* 演奏八音盒生日歌時蛋糕兩側跳動的音符動畫 */
+    .music-notes-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .cake-interactive.playing-song .music-notes-layer {
+      opacity: 1;
+    }
+
+    @keyframes floatNoteLeft {
+      0% { transform: translate(0, 10px) scale(0.75) rotate(-12deg); opacity: 0; }
+      25% { opacity: 1; }
+      80% { opacity: 0.95; }
+      100% { transform: translate(-22px, -46px) scale(1.15) rotate(14deg); opacity: 0; }
+    }
+
+    @keyframes floatNoteRight {
+      0% { transform: translate(0, 12px) scale(0.75) rotate(12deg); opacity: 0; }
+      25% { opacity: 1; }
+      80% { opacity: 0.95; }
+      100% { transform: translate(24px, -50px) scale(1.15) rotate(-14deg); opacity: 0; }
+    }
+
+    .floating-note {
+      position: absolute;
+      font-size: 20px;
+      color: var(--gold-main);
+      text-shadow: 0 0 12px rgba(255, 217, 142, 0.9);
+      opacity: 0;
+    }
+
+    .cake-interactive.playing-song .note-1 {
+      top: 42%;
+      left: 10%;
+      animation: floatNoteLeft 2.4s ease-in-out infinite;
+    }
+
+    .cake-interactive.playing-song .note-2 {
+      top: 38%;
+      right: 10%;
+      animation: floatNoteRight 2.6s ease-in-out 0.6s infinite;
+    }
+
+    .cake-interactive.playing-song .note-3 {
+      top: 24%;
+      left: 20%;
+      font-size: 17px;
+      color: var(--gold-light);
+      animation: floatNoteLeft 2.8s ease-in-out 1.2s infinite;
+    }
+
+    .cake-interactive.playing-song .note-4 {
+      top: 22%;
+      right: 20%;
+      font-size: 18px;
+      color: #fbcfe8;
+      animation: floatNoteRight 2.5s ease-in-out 1.7s infinite;
+    }
+
+    @keyframes flickerFlame {
+      0%, 100% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 0.96; }
+      50% { transform: translateX(-50%) scale(1.1, 0.92) rotate(2.5deg); opacity: 1; }
+    }
+
+    @keyframes riseSmoke {
+      0% { opacity: 0.85; transform: translate(-50%, 0) scale(0.8); }
+      100% { opacity: 0; transform: translate(-30%, -38px) scale(2.1); }
+    }
+
+    /* 蠟燭位於蛋糕上層中央後方（z-index: 2），底部穩穩插入蛋糕頂面 */
+    .candle {
+      position: relative;
+      width: 14px;
+      height: 44px;
+      margin: 0 auto -3px;
+      background: linear-gradient(to bottom, #fff3d1, #ffd98e);
+      border-radius: 4px 4px 0 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      z-index: 2;
+    }
+
+    .candle-ribbon {
+      height: 5px;
+      background: rgba(244, 63, 94, 0.45);
+      margin-top: 9px;
+    }
+
+    .candle-flame {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      width: 16px;
+      height: 26px;
+      background: radial-gradient(ellipse at bottom, #ffffff 15%, #fde047 55%, #f59e0b 95%);
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      box-shadow: 0 0 18px #fde047, 0 0 38px rgba(245, 158, 11, 0.85);
+      animation: flickerFlame 1.35s ease-in-out infinite;
+      transform-origin: bottom center;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .cake-interactive.blown .candle-flame {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.1);
+      animation: none;
+    }
+
+    .candle-smoke {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(226, 232, 240, 0.72);
+      filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cake-interactive.blown .candle-smoke {
+      animation: riseSmoke 1.6s ease-out forwards;
+    }
+
+    /* 蛋糕上層舞台容器：讓三顆草莓置於前方邊緣（z-index: 10），完全不與後方蠟燭重疊 */
+    .tier-upper-stage {
+      position: relative;
+      width: 138px;
+      margin: 0 auto;
+      z-index: 4;
+    }
+
+    .strawberry-row {
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 108px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .strawberry {
+      width: 17px;
+      height: 19px;
+      background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48);
+      border-radius: 50% 50% 45% 45% / 40% 40% 60% 60%;
+      position: relative;
+      box-shadow: 0 3px 6px rgba(136, 19, 55, 0.35);
+    }
+
+    /* 中間草莓往前移並略微放大，強化前後景深感 */
+    .strawberry:nth-child(2) {
+      transform: translateY(5px) scale(1.08);
+    }
+
+    .strawberry::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 11px;
+      height: 5px;
+      background: #22c55e;
+      border-radius: 999px;
+    }
+
+    /* 蛋糕上層（草莓奶油） */
+    .tier-upper {
+      position: relative;
+      width: 138px;
+      height: 46px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #fff5f7, #fecdd3);
+      border-radius: 16px 16px 0 0;
+      overflow: hidden;
+      border-bottom: 2px solid rgba(244, 63, 94, 0.25);
+      z-index: 5;
+    }
+
+    .frosting-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 5px;
+    }
+
+    .frosting-drop {
+      width: 22px;
+      height: 14px;
+      background: #ffffff;
+      border-radius: 0 0 12px 12px;
+      opacity: 0.96;
+    }
+
+    /* 蛋糕下層（香草金黃海綿與草莓夾心） */
+    .tier-lower {
+      position: relative;
+      width: 186px;
+      height: 58px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #fde68a, #f59e0b);
+      border-radius: 12px 12px 8px 8px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52);
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .jam-layer {
+      height: 9px;
+      background: linear-gradient(90deg, #fda4af, #fff1f2, #fda4af);
+      margin-top: 19px;
+    }
+
+    .pearl-row {
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 18px 0;
+      font-size: 11px;
+      color: #fffbeb;
+    }
+
+    .cake-dish {
+      width: 230px;
+      height: 12px;
+      margin: 2px auto 0;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.35), rgba(248, 250, 252, 0.92), rgba(148, 163, 184, 0.35));
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .cake-hint-label {
+      display: block;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--gold-main);
+    }
+
+    /* 結尾毛玻璃祝福卡片（自然流暢段落 + 最後置中單行） */
+    .final-message-card {
+      padding: 28px 24px;
+      text-align: left;
+      margin-bottom: 24px;
+      color: #f8fafc;
+      font-size: 15.5px;
+      line-height: 1.95;
+    }
+
+    .final-message-card p {
+      margin-bottom: 16px;
+    }
+
+    .final-signature-line {
+      margin-top: 22px;
+      margin-bottom: 0 !important;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--gold-main);
+      font-size: clamp(16px, 4.4vw, 18.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .ending-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .site-footer {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(214, 218, 239, 0.65);
+      padding-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全螢幕閃爍星空與流星畫布 -->
+  <canvas id="starfield-canvas"></canvas>
+  <!-- 吹蠟燭後慶祝星塵彩帶畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- 頂部進度指示點與固定音效控制鈕 -->
+    <header class="top-bar">
+      <div class="step-dots" role="navigation" aria-label="階段進度">
+        <button type="button" class="step-dot active" data-scene="welcome" aria-label="第一幕：首頁"></button>
+        <button type="button" class="step-dot" data-scene="game" aria-label="第二幕：收集星星"></button>
+        <button type="button" class="step-dot" data-scene="wishes" aria-label="第三幕：朋友祝福"></button>
+        <button type="button" class="step-dot" data-scene="cake" aria-label="第四幕：生日蛋糕"></button>
+        <span id="step-label" class="step-label">1 / 4 · 首頁</span>
+      </div>
+
+      <button type="button" id="btn-sound-toggle" class="sound-toggle" aria-label="切換音效">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">音效開</span>
+      </button>
+    </header>
+
+    <!-- ===================================================================
+         第一幕：首頁歡迎（Welcome）
+         =================================================================== -->
+    <section id="scene-welcome" class="page active visible">
+      <div class="welcome-wrap">
+        <div class="moon-badge">
+          <span>✨</span>
+          <span>今天，偷偷為你準備了一份禮物</span>
+        </div>
+
+        <h1 class="welcome-title">🌙 嘿，Ice，今天是你的日子</h1>
+
+        <div class="glass-panel welcome-card">
+          <p>
+            我們知道你想安安靜靜地度過今天。<br />
+            所以沒有熱鬧的派對，也沒有突然的打擾。
+          </p>
+          <div class="gold-divider"></div>
+          <p style="color: #fff3d1;">
+            只是偷偷準備了一個小小的驚喜。
+          </p>
+        </div>
+
+        <button type="button" id="btn-start-explore" class="btn-gold">
+          <span>開始探索</span>
+          <span>✨</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         第二幕：收集五顆星星小遊戲（Star Collection - 盲盒不劇透名字）
+         =================================================================== -->
+    <section id="scene-game" class="page">
+      <div class="game-wrap">
+        <h2 class="heading-main">⭐ 收集五顆星星</h2>
+        <p class="sub-desc">
+          每一顆閃爍的星光背後，都藏著一封神秘的生日信件。<br />
+          輕點夜空中的星星，把它們一顆顆收集起來吧！
+        </p>
+
+        <div class="hud-row">
+          <div class="progress-box">
+            收集進度：<span id="collected-num">0</span> / 5
+            <span class="progress-bar-track">
+              <span id="progress-fill" class="progress-bar-fill"></span>
+            </span>
+          </div>
+          <div class="hint-box" id="star-clue">
+            ✨ 點擊下方發光的星星，收集藏在夜空裡的秘密信件
+          </div>
+        </div>
+
+        <div class="glass-panel sky-playground" id="sky-playground">
+          <svg class="constellation-lines" viewBox="0 0 600 350" preserveAspectRatio="none">
+            <polyline points="115,92 245,160 365,84 480,145 300,255 115,92"
+                      fill="none" stroke="#ffd98e" stroke-width="1.2" stroke-dasharray="5 6" />
+          </svg>
+          <div id="stars-container"></div>
+        </div>
+
+        <div class="unlock-btn-wrap">
+          <button type="button" id="btn-to-wishes" class="btn-gold btn-unlock-reveal">
+            <span>打開大家的祝福 💌</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         第三幕：3D 翻牌祝福卡片（正面隱藏名字，翻開才揭曉寄件人）
+         =================================================================== -->
+    <section id="scene-wishes" class="page">
+      <div class="wishes-top">
+        <h2 class="heading-main">💌 這些話，想送給你</h2>
+        <p class="sub-desc">
+          每一封信都先藏起了署名，點擊卡片翻開看看是誰寫給你的吧 ✨
+        </p>
+        <div class="progress-box" style="display: inline-block;">
+          已揭曉 <span id="flipped-num">0</span> / 5 封祝福
+        </div>
+      </div>
+
+      <div class="cards-grid" id="cards-grid"></div>
+
+      <div class="wishes-footer-cta">
+        <p id="wishes-status-text" style="font-size: 13px; color: rgba(255, 217, 142, 0.9); margin-bottom: 14px;">
+          一一點擊翻開神秘信封，隨時可以前往最後的生日驚喜 ✨
+        </p>
+        <button type="button" id="btn-to-cake" class="btn-gold">
+          <span>還有最後一份禮物 🎁</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         第四幕：雙層草莓奶油生日蛋糕、八音盒生日快樂歌與結尾祝福
+         =================================================================== -->
+    <section id="scene-cake" class="page">
+      <div class="cake-wrap">
+        <h2 class="heading-main">🎂 生日快樂，Ice！</h2>
+        <p id="cake-instruction" class="sub-desc">
+          點擊蛋糕，許個願吹熄蠟燭吧 ✨
+        </p>
+
+        <div class="cake-pedestal">
+          <button type="button" id="cake-trigger" class="cake-interactive" aria-label="點擊蛋糕吹熄蠟燭">
+            <div class="candle-glow-halo"></div>
+
+            <!-- 演奏八音盒生日歌時跳動的音符動畫 -->
+            <div class="music-notes-layer" aria-hidden="true">
+              <span class="floating-note note-1">♪</span>
+              <span class="floating-note note-2">♫</span>
+              <span class="floating-note note-3">♩</span>
+              <span class="floating-note note-4">♬</span>
+            </div>
+
+            <!-- 蠟燭與搖曳燭火（位於蛋糕上層後方中央 z-index: 2，不與前方草莓重疊） -->
+            <div class="candle">
+              <div class="candle-ribbon"></div>
+              <div class="candle-ribbon"></div>
+              <div class="candle-flame"></div>
+              <div class="candle-smoke"></div>
+            </div>
+
+            <!-- 蛋糕上層舞台：草莓置於前方邊緣（z-index: 10） -->
+            <div class="tier-upper-stage">
+              <div class="strawberry-row" aria-hidden="true">
+                <span class="strawberry"></span>
+                <span class="strawberry"></span>
+                <span class="strawberry"></span>
+              </div>
+
+              <div class="tier-upper">
+                <div class="frosting-row">
+                  <span class="frosting-drop"></span>
+                  <span class="frosting-drop" style="height: 18px;"></span>
+                  <span class="frosting-drop"></span>
+                  <span class="frosting-drop" style="height: 16px;"></span>
+                  <span class="frosting-drop"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 蛋糕下層（香草海綿與草莓夾心） -->
+            <div class="tier-lower">
+              <div class="jam-layer"></div>
+              <div class="pearl-row">
+                <span>✦</span><span>•</span><span>✦</span><span>•</span><span>✦</span>
+              </div>
+            </div>
+
+            <!-- 瓷盤底座 -->
+            <div class="cake-dish"></div>
+
+            <span id="cake-tap-hint" class="cake-hint-label">（點擊蛋糕，許個願吹熄蠟燭吧 ✨）</span>
+          </button>
+        </div>
+
+        <!-- 結尾毛玻璃祝福卡片 -->
+        <div id="finalMessage" class="glass-panel final-message-card">
+          <p>不用勉強自己開心，也不用急著回覆任何人。<br />希望你能按照自己的步調生活，慢慢成為自己喜歡的模樣。</p>
+          <p>今天，明天，以及未來的每一天，都希望你平安、自由、幸福。</p>
+          <p class="final-signature-line">❤️ 生日快樂，我們的 Ice。</p>
+        </div>
+
+        <div class="ending-buttons">
+          <button type="button" id="btn-replay-song" class="btn-gold">
+            <span>再聽一次生日歌 🎵</span>
+          </button>
+          <button type="button" id="btn-replay" class="btn-ghost">
+            <span>重新再看一次 ↺</span>
+          </button>
+        </div>
+
+        <p style="font-size: 12px; color: rgba(214, 218, 239, 0.72);">
+          這份禮物沒有期限，想看的時候都可以回來。
+        </p>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      Made with warmth under the quiet night sky ✨
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. 五封朋友祝福完整資料（WISHES_DATA - 翻開前僅使用 letterCode 與 mysteryHint）
+         ===================================================================== */
+      const WISHES_DATA = [
+        {
+          id: 1,
+          letterCode: "LETTER 01",
+          mysteryHint: "一封悄悄藏在星光裡的信",
+          sender: "肯肯",
+          tag: "氣象特報員",
+          message: "12/5 受到 ICE 生日鋒面影響，全基隆降雨機率依舊很高，但本人顏值持續升溫、財運局部暴漲，桃花及好運有大量湧入的可能。\n\n預計未來一年：\n降雨不降顏值，降溫不降收入，年齡持續上升，但外貌拒絕配合。\n\n祝基隆最 ICE、也最 NICE 的女人，生日快樂！🎂"
+        },
+        {
+          id: 2,
+          letterCode: "LETTER 02",
+          mysteryHint: "來自夜空另一端的溫柔低語",
+          sender: "心地",
+          tag: "摯友祝福",
+          message: "給我們的美麗酷炫好朋友Ice一個安靜低調的生日祝福！希望未來的日子都會順利安好，身體健康，一切平安，想要的事情都會完成、想要的都會得到。\n生日快樂，未來都快樂。"
+        },
+        {
+          id: 3,
+          letterCode: "LETTER 03",
+          mysteryHint: "為今天特別折好的星光信箋",
+          sender: "羔羔",
+          tag: "暖心祝福",
+          message: "Dear 我們愛的愛屎\n祝福妳一直過著自己想要的生活\n總是走在自己心之所向的道路上\n即使偶爾迷航了\n也能在平靜中看見光\n幫助妳快速找回方向\n生日快樂🎈🎂🎁"
+        },
+        {
+          id: 4,
+          letterCode: "LETTER 04",
+          mysteryHint: "藏著滿滿好運暗號的祝福信",
+          sender: "綠豆",
+          tag: "藏頭詩祝福",
+          message: "Ice生日快樂！\n「祝」你平安健康，事事順心、順利！\n「福」氣滿分，喜氣洋洋！\n「天」天有幸運之事降臨！\n「天」天都是生日快樂！\n「開」門喜事找上門！\n「心」滿意足每一天！"
+        },
+        {
+          id: 5,
+          letterCode: "LETTER 05",
+          mysteryHint: "一封準時定位送達的秘密通知",
+          sender: "Lulu",
+          tag: "系統通知",
+          message: "嘟嘟嘟 妳有一封 嘟嘟嘟\n《人類系統使用說明書》\n年齡增長屬正常系統更新，\n但美貌不受時間管理，\n青春更沒有保存期限！\n\n在這個關鍵時刻 你以為躲起來就沒事了嗎 !\n不管躲到哪裡，\n生日祝福都會自動定位、強制送達！\n\n就侯愛足 誰力快露（台\n祝福愛使 生日快樂 (祝福愛使 生日快樂)\nDear ice happy birthday 🥳"
+        }
+      ];
+
+      /* =====================================================================
+         2. Web Audio API 原生合成音效系統
+         ===================================================================== */
+      const SoundFX = (function () {
+        let ctx = null;
+        let isMuted = false;
+        let noiseBuffer = null;
+        let activeSongNodes = [];
+        let songFinishTimer = null;
+        let onSongStateChange = null;
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          if (ctx && !noiseBuffer) {
+            const sampleRate = ctx.sampleRate;
+            const length = Math.floor(sampleRate * 1.5);
+            noiseBuffer = ctx.createBuffer(1, length, sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < length; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.06;
+              b6 = white * 0.115926;
+            }
+          }
+          return ctx;
+        }
+
+        // 1) 閃亮星光聲：晶瑩琶音與高頻泛音殘響，音高隨收集進度漸升，集滿 5 顆綻放和弦
+        function playStarSound(starIndex, isFinalStar) {
+          if (isMuted) return;
+          const audio = ensureContext();
+          if (!audio) return;
+
+          const now = audio.currentTime;
+          const semitoneShift = (starIndex - 1) * 2;
+          const ratio = Math.pow(2, semitoneShift / 12);
+
+          const baseNotes = [1046.50, 1318.51, 1567.98, 1975.53, 2093.00];
+          const notes = isFinalStar
+            ? [1046.50, 1318.51, 1567.98, 1975.53, 2093.00, 2637.02]
+            : baseNotes.map((f) => f * ratio);
+
+          notes.forEach((freq, idx) => {
+            const startTime = now + idx * (isFinalStar ? 0.055 : 0.048);
+            const duration = isFinalStar ? 0.98 : 0.65;
+
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, startTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.008, startTime + duration);
+
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(isFinalStar ? 0.13 : 0.11, startTime + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.03);
+
+            const shimmerOsc = audio.createOscillator();
+            const shimmerGain = audio.createGain();
+            shimmerOsc.type = "triangle";
+            shimmerOsc.frequency.setValueAtTime(freq * 2, startTime);
+
+            shimmerGain.gain.setValueAtTime(0.0001, startTime);
+            shimmerGain.gain.linearRampToValueAtTime(0.036, startTime + 0.01);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.55);
+
+            shimmerOsc.connect(shimmerGain);
+            shimmerGain.connect(audio.destination);
+            shimmerOsc.start(startTime);
+            shimmerOsc.stop(startTime + duration * 0.6);
+          });
+        }
+
+        // 2) 翻閱紙張沙沙聲：帶通濾波粉紅雜訊掃頻模擬信紙在手中翻動的摩擦聲
+        function playPageFlipSound(opening) {
+          if (isMuted) return;
+          const audio = ensureContext();
+          if (!audio || !noiseBuffer) return;
+
+          const now = audio.currentTime;
+          const strokes = [
+            { offset: 0.00, dur: 0.13, fStart: opening ? 950 : 1400, fEnd: opening ? 1900 : 1050, peak: 0.28 },
+            { offset: 0.08, dur: 0.24, fStart: opening ? 1200 : 1750, fEnd: opening ? 2250 : 900, peak: 0.42 }
+          ];
+
+          strokes.forEach((s) => {
+            const src = audio.createBufferSource();
+            src.buffer = noiseBuffer;
+            const randomOffset = Math.random() * 0.8;
+
+            const filter = audio.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.Q.setValueAtTime(1.8, now + s.offset);
+            filter.frequency.setValueAtTime(s.fStart, now + s.offset);
+            filter.frequency.exponentialRampToValueAtTime(s.fEnd, now + s.offset + s.dur);
+
+            const highShelf = audio.createBiquadFilter();
+            highShelf.type = "highshelf";
+            highShelf.frequency.setValueAtTime(2400, now + s.offset);
+            highShelf.gain.setValueAtTime(4, now + s.offset);
+
+            const gain = audio.createGain();
+            gain.gain.setValueAtTime(0.0001, now + s.offset);
+            gain.gain.linearRampToValueAtTime(s.peak, now + s.offset + s.dur * 0.32);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + s.offset + s.dur);
+
+            src.connect(filter);
+            filter.connect(highShelf);
+            highShelf.connect(gain);
+            gain.connect(audio.destination);
+
+            src.start(now + s.offset, randomOffset, s.dur + 0.05);
+          });
+        }
+
+        function stopBirthdaySong() {
+          if (songFinishTimer) {
+            clearTimeout(songFinishTimer);
+            songFinishTimer = null;
+          }
+          activeSongNodes.forEach((node) => {
+            try {
+              node.stop();
+            } catch (e) {}
+          });
+          activeSongNodes = [];
+          if (typeof onSongStateChange === "function") {
+            onSongStateChange(false);
+          }
+        }
+
+        // 播放八音盒版《生日快樂歌》完整 4 句旋律與柔和低音和弦伴奏
+        function playBirthdayMelody(delaySeconds) {
+          stopBirthdaySong();
+          if (isMuted) return;
+          const audio = ensureContext();
+          if (!audio) return;
+
+          const NOTE = {
+            C3: 130.81,
+            F3: 174.61,
+            G3: 196.00,
+            A3: 220.00,
+            Bb3: 233.08,
+            C4: 261.63,
+            D4: 293.66,
+            E4: 329.63,
+            F4: 349.23,
+            G4: 392.00,
+            A4: 440.00,
+            Bb4: 466.16,
+            C5: 523.25,
+            D5: 587.33,
+            E5: 659.25,
+            F5: 698.46,
+            G5: 783.99,
+            A5: 880.00,
+            Bb5: 932.33
+          };
+
+          const beat = 0.44;
+
+          const melody = [
+            // 第 1 句：祝你生日快樂
+            { f: NOTE.C5, dur: 0.75 },
+            { f: NOTE.C5, dur: 0.25 },
+            { f: NOTE.D5, dur: 1.0 },
+            { f: NOTE.C5, dur: 1.0 },
+            { f: NOTE.F5, dur: 1.0 },
+            { f: NOTE.E5, dur: 2.0 },
+
+            // 第 2 句：祝你生日快樂
+            { f: NOTE.C5, dur: 0.75 },
+            { f: NOTE.C5, dur: 0.25 },
+            { f: NOTE.D5, dur: 1.0 },
+            { f: NOTE.C5, dur: 1.0 },
+            { f: NOTE.G5, dur: 1.0 },
+            { f: NOTE.F5, dur: 2.0 },
+
+            // 第 3 句：祝你生日快樂，親愛的 Ice
+            { f: NOTE.C5, dur: 0.75 },
+            { f: NOTE.C5, dur: 0.25 },
+            { f: NOTE.A5, dur: 1.0 },
+            { f: NOTE.F5, dur: 1.0 },
+            { f: NOTE.E5, dur: 1.0 },
+            { f: NOTE.D5, dur: 2.0 },
+
+            // 第 4 句：祝你生日快樂
+            { f: NOTE.Bb5, dur: 0.75 },
+            { f: NOTE.Bb5, dur: 0.25 },
+            { f: NOTE.A5, dur: 1.0 },
+            { f: NOTE.F5, dur: 1.0 },
+            { f: NOTE.G5, dur: 1.0 },
+            { f: NOTE.F5, dur: 2.6 }
+          ];
+
+          const bassChords = [
+            { startBeat: 1.0, notes: [NOTE.F3, NOTE.A3, NOTE.C4], durBeats: 3.0 },
+            { startBeat: 4.0, notes: [NOTE.C3, NOTE.G3, NOTE.Bb3], durBeats: 3.0 },
+            { startBeat: 7.0, notes: [NOTE.C3, NOTE.G3, NOTE.Bb3], durBeats: 3.0 },
+            { startBeat: 10.0, notes: [NOTE.F3, NOTE.A3, NOTE.C4], durBeats: 3.0 },
+            { startBeat: 13.0, notes: [NOTE.F3, NOTE.A3, NOTE.C4], durBeats: 3.0 },
+            { startBeat: 16.0, notes: [NOTE.Bb3, NOTE.D4, NOTE.F4], durBeats: 3.0 },
+            { startBeat: 19.0, notes: [NOTE.F3, NOTE.C4, NOTE.G3, NOTE.Bb3], durBeats: 3.0 },
+            { startBeat: 22.0, notes: [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.F4], durBeats: 3.4 }
+          ];
+
+          const startBase = audio.currentTime + delaySeconds;
+
+          if (typeof onSongStateChange === "function") {
+            onSongStateChange(true);
+          }
+
+          let currentBeat = 0;
+          melody.forEach((n) => {
+            const t = startBase + currentBeat * beat;
+            const ringTime = Math.max(0.75, n.dur * beat * 1.45);
+
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(n.f, t);
+
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + ringTime);
+
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            osc.start(t);
+            osc.stop(t + ringTime + 0.05);
+            activeSongNodes.push(osc);
+
+            const overtone = audio.createOscillator();
+            const overtoneGain = audio.createGain();
+            overtone.type = "triangle";
+            overtone.frequency.setValueAtTime(n.f * 2, t);
+
+            overtoneGain.gain.setValueAtTime(0.0001, t);
+            overtoneGain.gain.linearRampToValueAtTime(0.032, t + 0.008);
+            overtoneGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+
+            overtone.connect(overtoneGain);
+            overtoneGain.connect(audio.destination);
+            overtone.start(t);
+            overtone.stop(t + 0.32);
+            activeSongNodes.push(overtone);
+
+            currentBeat += n.dur;
+          });
+
+          bassChords.forEach((chord) => {
+            chord.notes.forEach((freq, idx) => {
+              const t = startBase + (chord.startBeat + idx * 0.32) * beat;
+              const ringTime = chord.durBeats * beat * 1.15;
+
+              const bassOsc = audio.createOscillator();
+              const bassGain = audio.createGain();
+              bassOsc.type = "sine";
+              bassOsc.frequency.setValueAtTime(freq, t);
+
+              bassGain.gain.setValueAtTime(0.0001, t);
+              bassGain.gain.linearRampToValueAtTime(0.048, t + 0.03);
+              bassGain.gain.exponentialRampToValueAtTime(0.0001, t + ringTime);
+
+              bassOsc.connect(bassGain);
+              bassGain.connect(audio.destination);
+              bassOsc.start(t);
+              bassOsc.stop(t + ringTime + 0.05);
+              activeSongNodes.push(bassOsc);
+            });
+          });
+
+          const totalDurationMs = (delaySeconds + currentBeat * beat + 1.2) * 1000;
+          songFinishTimer = setTimeout(() => {
+            activeSongNodes = [];
+            if (typeof onSongStateChange === "function") {
+              onSongStateChange(false);
+            }
+          }, totalDurationMs);
+        }
+
+        // 3) 吹蠟燭與八音盒《生日快樂歌》
+        function playBlowCandleAndBirthdaySong(includeBlowWind = true) {
+          if (isMuted) return;
+          const audio = ensureContext();
+          if (!audio) return;
+
+          if (includeBlowWind && noiseBuffer) {
+            const now = audio.currentTime;
+            const breath = audio.createBufferSource();
+            breath.buffer = noiseBuffer;
+
+            const lp = audio.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(680, now);
+            lp.frequency.exponentialRampToValueAtTime(220, now + 0.55);
+
+            const breathGain = audio.createGain();
+            breathGain.gain.setValueAtTime(0.0001, now);
+            breathGain.gain.linearRampToValueAtTime(0.38, now + 0.12);
+            breathGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+
+            breath.connect(lp);
+            lp.connect(breathGain);
+            breathGain.connect(audio.destination);
+            breath.start(now, 0, 0.68);
+
+            playBirthdayMelody(0.45);
+          } else {
+            playBirthdayMelody(0.05);
+          }
+        }
+
+        function playSoftTap() {
+          if (isMuted) return;
+          const audio = ensureContext();
+          if (!audio) return;
+          const now = audio.currentTime;
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.14);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.07, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+
+        function toggleMute() {
+          ensureContext();
+          isMuted = !isMuted;
+          if (isMuted) {
+            stopBirthdaySong();
+          }
+          return isMuted;
+        }
+
+        return {
+          unlock: ensureContext,
+          playStarSound,
+          playPageFlipSound,
+          playBlowCandleAndBirthdaySong,
+          stopBirthdaySong,
+          playSoftTap,
+          toggleMute,
+          setSongStateCallback(cb) {
+            onSongStateChange = cb;
+          }
+        };
+      })();
+
+      /* 綁定右上角固定音效切換按鈕 */
+      const btnSoundToggle = document.getElementById("btn-sound-toggle");
+      const soundIcon = document.getElementById("sound-icon");
+      const soundLabel = document.getElementById("sound-label");
+
+      btnSoundToggle.addEventListener("click", function () {
+        const muted = SoundFX.toggleMute();
+        btnSoundToggle.classList.toggle("muted", muted);
+        soundIcon.textContent = muted ? "🔇" : "🔊";
+        soundLabel.textContent = muted ? "靜音" : "音效開";
+        if (!muted) {
+          SoundFX.playSoftTap();
+        }
+      });
+
+      /* =====================================================================
+         3. 四幕場景切換與進度指示點控制
+         ===================================================================== */
+      let collectedCount = 0;
+      const flippedIds = new Set();
+      let candleBlown = false;
+
+      const scenes = {
+        welcome: document.getElementById("scene-welcome"),
+        game: document.getElementById("scene-game"),
+        wishes: document.getElementById("scene-wishes"),
+        cake: document.getElementById("scene-cake")
+      };
+
+      const SCENE_NAMES = {
+        welcome: "1 / 4 · 首頁",
+        game: "2 / 4 · 收集星星",
+        wishes: "3 / 4 · 朋友祝福",
+        cake: "4 / 4 · 生日蛋糕"
+      };
+
+      const stepLabelEl = document.getElementById("step-label");
+
+      function switchScene(targetKey) {
+        Object.keys(scenes).forEach((key) => {
+          const el = scenes[key];
+          if (key === targetKey) {
+            el.classList.add("active");
+            requestAnimationFrame(() => {
+              el.classList.add("visible");
+            });
+          } else {
+            el.classList.remove("visible");
+            el.classList.remove("active");
+          }
+        });
+
+        document.querySelectorAll(".step-dot").forEach((dot) => {
+          dot.classList.toggle("active", dot.dataset.scene === targetKey);
+        });
+
+        if (stepLabelEl && SCENE_NAMES[targetKey]) {
+          stepLabelEl.textContent = SCENE_NAMES[targetKey];
+        }
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.querySelectorAll(".step-dot").forEach((dot) => {
+        dot.addEventListener("click", function () {
+          SoundFX.unlock();
+          SoundFX.playSoftTap();
+          const target = this.dataset.scene;
+          if (target) switchScene(target);
+        });
+      });
+
+      document.getElementById("btn-start-explore").addEventListener("click", function () {
+        SoundFX.unlock();
+        SoundFX.playSoftTap();
+        switchScene("game");
+      });
+
+      /* =====================================================================
+         4. 第二幕：收集五顆星星小遊戲（不透露名字，集滿 5 顆浮現手動按鈕）
+         ===================================================================== */
+      const STAR_COORDS = [
+        { top: "26%", left: "19%", delay: "0s" },
+        { top: "46%", left: "41%", delay: "0.5s" },
+        { top: "24%", left: "61%", delay: "1.1s" },
+        { top: "42%", left: "80%", delay: "0.3s" },
+        { top: "74%", left: "50%", delay: "0.8s" }
+      ];
+
+      function renderStarGame() {
+        const container = document.getElementById("stars-container");
+        const collectedNumEl = document.getElementById("collected-num");
+        const progressFillEl = document.getElementById("progress-fill");
+        const starClueEl = document.getElementById("star-clue");
+        const btnToWishes = document.getElementById("btn-to-wishes");
+
+        collectedCount = 0;
+        collectedNumEl.textContent = "0";
+        progressFillEl.style.width = "0%";
+        starClueEl.textContent = "✨ 點擊下方發光的星星，收集藏在夜空裡的秘密信件";
+        btnToWishes.classList.remove("show");
+        container.innerHTML = "";
+
+        WISHES_DATA.forEach((item, index) => {
+          const coord = STAR_COORDS[index];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "star-item";
+          btn.style.top = coord.top;
+          btn.style.left = coord.left;
+          btn.style.animationDelay = coord.delay;
+          btn.setAttribute("aria-label", `收集第 ${index + 1} 顆星星`);
+
+          btn.innerHTML = `
+            <span class="star-glyph">⭐</span>
+            <span class="star-code">#0${index + 1}</span>
+          `;
+
+          btn.addEventListener("click", function () {
+            if (btn.classList.contains("collected")) return;
+
+            btn.classList.add("collected");
+            collectedCount += 1;
+            const isFinal = collectedCount === WISHES_DATA.length;
+
+            SoundFX.playStarSound(collectedCount, isFinal);
+
+            collectedNumEl.textContent = String(collectedCount);
+            progressFillEl.style.width = `${(collectedCount / WISHES_DATA.length) * 100}%`;
+
+            if (!isFinal) {
+              starClueEl.textContent = `✨ 已收集第 ${collectedCount} 封秘密信件的星光！（還差 ${WISHES_DATA.length - collectedCount} 顆）`;
+            } else {
+              starClueEl.textContent = "所有星星都收集完成了！🎉";
+              btnToWishes.classList.add("show");
+            }
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      document.getElementById("btn-to-wishes").addEventListener("click", function () {
+        SoundFX.playSoftTap();
+        switchScene("wishes");
+      });
+
+      /* =====================================================================
+         5. 第三幕：3D 翻牌祝福卡片（正面隱藏名字，翻開才揭曉 + scrollTop 歸零）
+         ===================================================================== */
+      function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function renderWishCards() {
+        const grid = document.getElementById("cards-grid");
+        const flippedNumEl = document.getElementById("flipped-num");
+        const statusTextEl = document.getElementById("wishes-status-text");
+
+        flippedIds.clear();
+        flippedNumEl.textContent = "0";
+        statusTextEl.textContent = "一一點擊翻開神秘信封，隨時可以前往最後的生日驚喜 ✨";
+        grid.innerHTML = "";
+
+        WISHES_DATA.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "flip-card";
+          card.setAttribute("role", "button");
+          card.setAttribute("tabindex", "0");
+          card.setAttribute("aria-label", `${item.letterCode}，點擊翻開神秘信件`);
+
+          card.innerHTML = `
+            <div class="flip-inner">
+              <!-- 卡片正面：盲盒神秘信封（完全不顯示寄件人名字與稱號） -->
+              <div class="card-face card-front">
+                <div class="front-letter-code">✦ ${escapeHtml(item.letterCode)} ✦</div>
+                <div class="front-orb">💌</div>
+                <div class="front-mystery-title">${escapeHtml(item.mysteryHint)}</div>
+                <div class="front-cta">點擊翻開信件 ✨</div>
+              </div>
+
+              <!-- 卡片背面：翻開後正式揭曉寄件人與完整祝福 -->
+              <div class="card-face card-back">
+                <div class="back-top">
+                  <span class="back-sender">From ${escapeHtml(item.sender)}</span>
+                  <span class="back-tag">${escapeHtml(item.tag)}</span>
+                </div>
+                <div class="back-message">${escapeHtml(item.message)}</div>
+                <div class="back-bottom">點擊卡片可翻回正面 ↻</div>
+              </div>
+            </div>
+          `;
+
+          const messageContainer = card.querySelector(".back-message");
+
+          function toggleCard() {
+            const willFlipOpen = !card.classList.contains("flipped");
+            card.classList.toggle("flipped");
+
+            SoundFX.playPageFlipSound(willFlipOpen);
+
+            if (willFlipOpen && messageContainer) {
+              messageContainer.scrollTop = 0;
+            }
+
+            if (!flippedIds.has(item.id)) {
+              flippedIds.add(item.id);
+              flippedNumEl.textContent = String(flippedIds.size);
+            }
+
+            if (flippedIds.size === WISHES_DATA.length) {
+              statusTextEl.textContent = "✨ 五封秘密祝福都已全部揭曉！點擊下方按鈕前往最後驚喜";
+            } else {
+              statusTextEl.textContent = `已揭曉 ${flippedIds.size} / ${WISHES_DATA.length} 封祝福，也可以隨時前往最後驚喜 🎁`;
+            }
+          }
+
+          card.addEventListener("click", toggleCard);
+          card.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleCard();
+            }
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      document.getElementById("btn-to-cake").addEventListener("click", function () {
+        SoundFX.playSoftTap();
+        switchScene("cake");
+      });
+
+      /* =====================================================================
+         6. 第四幕：雙層草莓奶油生日蛋糕、八音盒生日快樂歌與重播/重置控制
+         ===================================================================== */
+      const cakeTrigger = document.getElementById("cake-trigger");
+      const cakeInstruction = document.getElementById("cake-instruction");
+      const cakeTapHint = document.getElementById("cake-tap-hint");
+
+      SoundFX.setSongStateCallback(function (isPlaying) {
+        cakeTrigger.classList.toggle("playing-song", isPlaying);
+      });
+
+      function resetCakeState() {
+        candleBlown = false;
+        SoundFX.stopBirthdaySong();
+        cakeTrigger.classList.remove("blown", "playing-song");
+        cakeInstruction.textContent = "點擊蛋糕，許個願吹熄蠟燭吧 ✨";
+        cakeTapHint.textContent = "（點擊蛋糕，許個願吹熄蠟燭吧 ✨）";
+      }
+
+      cakeTrigger.addEventListener("click", function () {
+        SoundFX.unlock();
+        if (candleBlown) return;
+
+        candleBlown = true;
+        cakeTrigger.classList.add("blown");
+        cakeInstruction.textContent = "🎵 願望已經送往夜空，聽聽這首為你演奏的生日快樂歌 ✨";
+        cakeTapHint.textContent = "（蠟燭已吹熄，生日快樂 🎂）";
+
+        SoundFX.playBlowCandleAndBirthdaySong(true);
+        triggerCelebrationConfetti();
+      });
+
+      document.getElementById("btn-replay-song").addEventListener("click", function () {
+        SoundFX.unlock();
+        SoundFX.playBlowCandleAndBirthdaySong(false);
+      });
+
+      document.getElementById("btn-replay").addEventListener("click", function () {
+        SoundFX.stopBirthdaySong();
+        SoundFX.playSoftTap();
+        renderStarGame();
+        renderWishCards();
+        resetCakeState();
+        switchScene("welcome");
+      });
+
+      /* =====================================================================
+         7. 全螢幕 Canvas 動態閃爍繁星與流星特效
+         ===================================================================== */
+      function initNightSkyCanvas() {
+        const canvas = document.getElementById("starfield-canvas");
+        const ctx = canvas.getContext("2d");
+        let stars = [];
+        let shootingStars = [];
+
+        function resizeCanvas() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+          const starCount = Math.min(140, Math.floor((canvas.width * canvas.height) / 9000));
+          stars = Array.from({ length: starCount }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 1.6 + 0.4,
+            baseAlpha: Math.random() * 0.75 + 0.25,
+            twinkleSpeed: Math.random() * 0.004 + 0.0015,
+            phase: Math.random() * Math.PI * 2
+          }));
+        }
+
+        function spawnShootingStar() {
+          shootingStars.push({
+            x: Math.random() * canvas.width * 0.85,
+            y: Math.random() * canvas.height * 0.35,
+            len: Math.random() * 90 + 70,
+            speed: Math.random() * 7 + 6,
+            angle: Math.PI / 5,
+            alpha: 1
+          });
+        }
+
+        function drawFrame(timestamp) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const flicker = 0.5 + 0.5 * Math.sin(timestamp * s.twinkleSpeed + s.phase);
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 243, 209, ${s.baseAlpha * flicker})`;
+            ctx.fill();
+          }
+
+          if (Math.random() < 0.007 && shootingStars.length < 2) {
+            spawnShootingStar();
+          }
+
+          for (let i = shootingStars.length - 1; i >= 0; i--) {
+            const m = shootingStars[i];
+            const endX = m.x - Math.cos(m.angle) * m.len;
+            const endY = m.y - Math.sin(m.angle) * m.len;
+
+            const grad = ctx.createLinearGradient(m.x, m.y, endX, endY);
+            grad.addColorStop(0, `rgba(255, 243, 209, ${m.alpha})`);
+            grad.addColorStop(1, "rgba(255, 243, 209, 0)");
+
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+
+            m.x += Math.cos(m.angle) * m.speed;
+            m.y += Math.sin(m.angle) * m.speed;
+            m.alpha -= 0.014;
+
+            if (m.alpha <= 0 || m.x > canvas.width + 100 || m.y > canvas.height + 100) {
+              shootingStars.splice(i, 1);
+            }
+          }
+
+          requestAnimationFrame(drawFrame);
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+        requestAnimationFrame(drawFrame);
+      }
+
+      /* =====================================================================
+         8. 吹熄蠟燭後的慶祝星塵彩帶粒子效果
+         ===================================================================== */
+      function triggerCelebrationConfetti() {
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const palette = ["#fff3d1", "#ffd98e", "#f6c465", "#fda4af", "#c7d2fe", "#fbcfe8"];
+        const pieces = Array.from({ length: 95 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 200,
+          w: Math.random() * 7 + 4,
+          h: Math.random() * 4 + 3,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          vx: (Math.random() - 0.5) * 2.4,
+          vy: Math.random() * 2.6 + 1.5,
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.09,
+          alpha: 1
+        }));
+
+        let tick = 0;
+        function animateConfetti() {
+          tick++;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          let anyVisible = false;
+          for (let i = 0; i < pieces.length; i++) {
+            const p = pieces[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.vRot;
+
+            if (tick > 140) {
+              p.alpha -= 0.015;
+            }
+
+            if (p.alpha > 0 && p.y < canvas.height + 30) {
+              anyVisible = true;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            }
+          }
+
+          if (anyVisible) {
+            requestAnimationFrame(animateConfetti);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+
+        requestAnimationFrame(animateConfetti);
+      }
+
+      /* =====================================================================
+         9. 啟動初始化
+         ===================================================================== */
+      initNightSkyCanvas();
+      renderStarGame();
+      renderWishCards();
+    })();
+  </script>
+</body>
+</html>
